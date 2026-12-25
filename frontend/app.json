@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Oficina JR Mobile",
+    "slug": "oficina-jr-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon_app.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/icon_app.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#111318"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#111318",
+        "foregroundImage": "./assets/icon_app.png",
+        "backgroundImage": "./assets/icon_app.png",
+        "monochromeImage": "./assets/icon_app.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/icon_app.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "93290332-426b-4538-9aae-525da563c7cd"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/93290332-426b-4538-9aae-525da563c7cd"
+    }
+  }
+}
