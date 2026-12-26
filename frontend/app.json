@@ -20,7 +20,8 @@
         "foregroundImage": "./assets/icon_app.png",
         "backgroundImage": "./assets/icon_app.png",
         "monochromeImage": "./assets/icon_app.png"
-      }
+      },
+      "package": "com.victor098s.oficinajrmobile"
     },
     "web": {
       "favicon": "./assets/icon_app.png"
