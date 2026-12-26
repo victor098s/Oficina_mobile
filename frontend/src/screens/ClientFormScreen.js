@@ -40,7 +40,8 @@ export default function ClientFormScreen({ route, navigation }) {
     endereco: existing?.endereco || '',
     observacoes: existing?.observacoes || '',
     status: existing?.status || 'Ativo',
-    veiculos: (existing?.veiculos?.length ? existing.veiculos : [EMPTY_VEHICLE]).map((v) => ({
+    veiculos: (existing?.veiculos?.length ? existing.veiculos : [EMPTY_VEHICLE]).map((v, index) => ({
+      id: v.id || undefined,
       marca: v.marca || '',
       modelo: v.modelo || '',
       placa: v.placa || '',
@@ -48,6 +49,8 @@ export default function ClientFormScreen({ route, navigation }) {
       ano_fabricacao: v.ano_fabricacao ? String(v.ano_fabricacao) : '',
       ano_modelo: v.ano_modelo ? String(v.ano_modelo) : '',
       quilometragem: v.quilometragem != null ? String(v.quilometragem) : '',
+      combustivel: v.combustivel || '',
+      principal: v.principal ?? (!existing && index === 0),
     })),
   });
 

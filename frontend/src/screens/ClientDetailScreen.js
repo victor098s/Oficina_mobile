@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, RefreshControl, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  Modal,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+} from 'react-native';
 import { useApp } from '../context/AppContext';
 import {
   Screen,
@@ -9,6 +16,8 @@ import {
   VehicleThumb,
   Tag,
   InfoLine,
+  Input,
+  Chip,
   ButtonRow,
   ConfirmDialog,
   PrimaryButton,
@@ -17,14 +26,20 @@ import {
   statusTone,
   ErrorBlock,
 } from '../components/ui';
-import { spacing, sizes, typography } from '../theme';
+import { radius, spacing, sizes, typography } from '../theme';
 import { moneyBR, formatDateBR } from '../utils/format';
+import { serviceRecords, nextAppointment } from '../utils/history';
 
 export default function ClientDetailScreen({ route, navigation }) {
   const { clientId } = route.params;
   const { data, refresh, refreshing, invoke, flash, theme } = useApp();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [serviceOpen, setServiceOpen] = useState(false);
+  const [serviceDesc, setServiceDesc] = useState('');
+  const [serviceObs, setServiceObs] = useState('');
+  const [serviceVehicleId, setServiceVehicleId] = useState('');
+  const [savingService, setSavingService] = useState(false);
   const client = (data.clients || []).find((c) => String(c.id) === String(clientId));
 
   useEffect(() => {
@@ -55,6 +70,42 @@ export default function ClientDetailScreen({ route, navigation }) {
 
   const vehicles = client.veiculos || [];
   const notes = client.notes || [];
+  const latestService = serviceRecords(client)[0] || null;
+  const next = nextAppointment(client);
+
+  function openService() {
+    setServiceVehicleId(String(vehicles[0]?.id || ''));
+    setServiceDesc('');
+    setServiceObs('');
+    setServiceOpen(true);
+  }
+
+  async function handleSaveService() {
+    if (!serviceDesc.trim()) {
+      flash('Informe a descrição do atendimento.', 'error');
+      return;
+    }
+    setSavingService(true);
+    try {
+      await invoke(
+        'service.add',
+        {
+          cliente_id: client.id,
+          veiculo_id: serviceVehicleId || null,
+          descricao: serviceDesc.trim(),
+          observacoes: serviceObs.trim() || null,
+        },
+        { successMessage: 'Atendimento registrado.' }
+      );
+      setServiceOpen(false);
+      setServiceDesc('');
+      setServiceObs('');
+    } catch (e) {
+      flash(e.message || 'Não foi possível registrar o atendimento.', 'error');
+    } finally {
+      setSavingService(false);
+    }
+  }
 
   return (
     <Screen
@@ -104,6 +155,40 @@ export default function ClientDetailScreen({ route, navigation }) {
       </Card>
 
       <Card>
+        <SectionTitle
+          title="Atendimentos"
+          subtitle="Último serviço e próximo agendamento"
+          right={
+            <PrimaryButton
+              title="Registrar"
+              icon="add"
+              size="sm"
+              variant="secondary"
+              style={styles.headerActionBtn}
+              onPress={openService}
+            />
+          }
+        />
+        <InfoLine
+          label="Último serviço realizado"
+          value={
+            latestService
+              ? `${formatDateBR(latestService.data)} · ${latestService.descricao} · ${latestService.origem}`
+              : 'Nenhum atendimento registrado'
+          }
+        />
+        <InfoLine
+          label="Próximo agendamento"
+          value={
+            next
+              ? `${formatDateBR(next.data)}${next.horario ? ` às ${String(next.horario).slice(0, 5)}` : ''} · ${next.servico_solicitado || 'Agendamento'}`
+              : 'Nenhum agendamento futuro'
+          }
+          last
+        />
+      </Card>
+
+      <Card>
         <SectionTitle title="Veículos" subtitle={`${vehicles.length} veículo(s)`} />
         {vehicles.length === 0 ? <EmptyState icon="car-outline" text="Nenhum veículo cadastrado." /> : null}
         {vehicles.map((v, idx) => (
@@ -113,7 +198,7 @@ export default function ClientDetailScreen({ route, navigation }) {
             leading={<VehicleThumb uri={v.photo} />}
             title={`${v.marca || ''} ${v.modelo || ''}`.trim() || 'Veículo'}
             subtitle={`${v.placa || 'Sem placa'}${v.cor ? ` • ${v.cor}` : ''}${v.ano_modelo ? ` • ${v.ano_modelo}` : ''}`}
-            right={v.is_principal ? <Tag text="Principal" tone="blue" /> : null}
+            right={(v.principal || v.is_principal) ? <Tag text="Principal" tone="blue" /> : null}
             onPress={() =>
               navigation.navigate('Veículos', {
                 screen: 'VehicleDetail',
@@ -165,6 +250,79 @@ export default function ClientDetailScreen({ route, navigation }) {
         ))}
       </Card>
 
+      <Modal
+        visible={serviceOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={savingService ? undefined : () => setServiceOpen(false)}
+      >
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={savingService ? undefined : () => setServiceOpen(false)}
+        >
+          <Pressable
+            style={[
+              styles.modalCard,
+              { backgroundColor: theme.surface, borderColor: theme.line },
+            ]}
+            onPress={(e) => e.stopPropagation?.()}
+          >
+            <Text style={[typography.sectionTitle, styles.modalTitle, { color: theme.text }]}>
+              Registrar atendimento
+            </Text>
+            <Text style={[typography.body, styles.modalMessage, { color: theme.muted }]}>
+              Cliente: {client.nome}
+            </Text>
+            {vehicles.length > 1 ? (
+              <>
+                <Text style={[typography.label, styles.fieldLabel, { color: theme.muted }]}>
+                  Veículo
+                </Text>
+                <View style={styles.chipRow}>
+                  {vehicles.map((v) => (
+                    <Chip
+                      key={v.id}
+                      label={`${v.marca || ''} ${v.modelo || ''}`.trim() || v.placa || 'Veículo'}
+                      selected={String(serviceVehicleId) === String(v.id)}
+                      onPress={() => setServiceVehicleId(String(v.id))}
+                    />
+                  ))}
+                </View>
+              </>
+            ) : null}
+            <Input
+              label="Descrição do atendimento *"
+              value={serviceDesc}
+              onChangeText={setServiceDesc}
+              placeholder="Ex.: Troca de óleo, revisão..."
+              multiline
+            />
+            <Input
+              label="Observações"
+              value={serviceObs}
+              onChangeText={setServiceObs}
+              placeholder="Detalhes opcionais"
+              multiline
+            />
+            <ButtonRow style={styles.modalActions}>
+              <PrimaryButton
+                title="Cancelar"
+                variant="secondary"
+                disabled={savingService}
+                onPress={() => setServiceOpen(false)}
+              />
+              <PrimaryButton
+                title={savingService ? 'Salvando...' : 'Salvar'}
+                icon="checkmark"
+                loading={savingService}
+                disabled={savingService}
+                onPress={handleSaveService}
+              />
+            </ButtonRow>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       <ConfirmDialog
         visible={confirmOpen}
         title="Excluir cliente"
@@ -199,5 +357,36 @@ const styles = StyleSheet.create({
   },
   headerActionBtn: {
     minWidth: sizes.headerBtnMinWidth,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: spacing.sm,
+  },
+  fieldLabel: {
+    marginBottom: spacing.xs,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: spacing.xl,
+  },
+  modalTitle: {
+    marginBottom: spacing.xs,
+  },
+  modalMessage: {
+    marginBottom: spacing.lg,
+  },
+  modalActions: {
+    marginTop: spacing.xs,
   },
 });

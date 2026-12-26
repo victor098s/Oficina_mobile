@@ -94,10 +94,10 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <SectionTitle title="Conexão local" subtitle="Backend local + PostgreSQL" />
-        <InfoLine label="Backend local" value={getApiBaseUrl()} last />
+        <SectionTitle title="Conexão com a API" subtitle="Backend no Render + PostgreSQL" />
+        <InfoLine label="URL da API" value={getApiBaseUrl()} last />
         <Text style={[typography.sectionSubtitle, styles.connHint, { color: theme.muted }]}>
-          A comunicação é feita com o backend local e o backend se conecta ao PostgreSQL configurado em backend/.env.
+          A comunicação é feita com o backend configurado (padrão: Render). Use EXPO_PUBLIC_API_URL para apontar para outro endereço, como o backend local.
         </Text>
         <ButtonRow>
           <PrimaryButton
@@ -120,11 +120,15 @@ export default function SettingsScreen() {
 
       <Card>
         <SectionTitle
-          title="Dados locais"
+          title="Dados"
           subtitle="No mobile os dados ficam no servidor PostgreSQL."
         />
-        <InfoLine label="Banco de dados" value="PostgreSQL (via backend local)" />
-        <InfoLine label="Imagens/documentos" value="Pasta backend/storage" last />
+        <InfoLine label="Banco de dados" value="PostgreSQL (local ou Neon)" />
+        <InfoLine
+          label="Imagens/documentos"
+          value="Fotos dos veículos no PostgreSQL; documentos em backend/storage"
+          last
+        />
       </Card>
     </Screen>
   );
@@ -134,8 +138,11 @@ function WorkshopProfileCard({ settings, invoke, flash }) {
   const [nomeOficina, setNomeOficina] = React.useState(settings.nome_oficina || 'Oficina JR');
   const [cidade, setCidade] = React.useState(settings.cidade || 'São Paulo, SP');
   const [horario, setHorario] = React.useState(settings.horario || 'Segunda a sexta - 08:00 às 17:00');
+  const [saving, setSaving] = React.useState(false);
 
   async function saveProfile() {
+    if (saving) return;
+    setSaving(true);
     try {
       await invoke(
         'settings.save',
@@ -144,6 +151,8 @@ function WorkshopProfileCard({ settings, invoke, flash }) {
       );
     } catch (e) {
       flash(e.message || 'Não foi possível salvar.', 'error');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -155,7 +164,13 @@ function WorkshopProfileCard({ settings, invoke, flash }) {
       <Input label="Horário de atendimento" value={horario} onChangeText={setHorario} />
       <InfoLine label="Fuso horário" value="Horário de Brasília - UTC-3" last />
       <View style={styles.cardFooter}>
-        <PrimaryButton title="Salvar dados da oficina" icon="save-outline" onPress={saveProfile} />
+        <PrimaryButton
+          title={saving ? 'Salvando...' : 'Salvar dados da oficina'}
+          icon="save-outline"
+          onPress={saveProfile}
+          disabled={saving}
+          loading={saving}
+        />
       </View>
     </Card>
   );

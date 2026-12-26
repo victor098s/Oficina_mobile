@@ -16,7 +16,8 @@ import {
   PrimaryButton,
 } from '../components/ui';
 import { radius, spacing, typography } from '../theme';
-import { moneyBR, formatDateBR } from '../utils/format';
+import { formatDateBR } from '../utils/format';
+import { vehicleHistory, vehicleTarefas } from '../utils/history';
 import { apiInvoke } from '../api/client';
 
 export default function VehicleDetailScreen({ route, navigation }) {
@@ -25,7 +26,8 @@ export default function VehicleDetailScreen({ route, navigation }) {
   const [photoBusy, setPhotoBusy] = useState(false);
   const vehicle = (data.vehicles || []).find((v) => String(v.id) === String(vehicleId));
   const client = (data.clients || []).find((c) => String(c.id) === String(vehicle?.cliente_id));
-  const notes = (client?.notes || []).filter((n) => String(n.id_veiculo || '') === String(vehicle?.id || ''));
+  const history = vehicleHistory(vehicle, client);
+  const tarefas = vehicleTarefas(vehicle, client);
 
   async function readAssetBase64(asset) {
     if (asset?.base64) return asset.base64;
@@ -219,24 +221,49 @@ export default function VehicleDetailScreen({ route, navigation }) {
       </Card>
 
       <Card>
-        <SectionTitle title="Histórico do veículo" subtitle="Notas vinculadas" />
-        {notes.length === 0 ? (
-          <EmptyState icon="document-text-outline" text="Nenhuma nota vinculada a este veículo." />
+        <SectionTitle title="Histórico do veículo" subtitle="Notas de serviço e atendimentos" />
+        {history.length === 0 ? (
+          <EmptyState icon="document-text-outline" text="Nenhum serviço registrado para este veículo." />
         ) : null}
-        {notes.map((n, idx) => (
+        {history.map((item, idx) => (
           <ListRow
-            key={n.id_nota}
-            last={idx === notes.length - 1}
-            title={`${n.numero_nota} • ${moneyBR(n.valor_total)}`}
-            subtitle={`${formatDateBR(n.data_servico)} • ${n.descricao_servico?.slice(0, 60) || ''}`}
-            right={<Tag text={n.status_pagamento || 'A pagar'} tone={statusTone(n.status_pagamento)} />}
-            onPress={() =>
-              navigation.navigate('Notas', {
-                screen: 'NoteForm',
-                params: { noteId: n.id_nota },
-                initial: false,
-              })
+            key={item.key}
+            last={idx === history.length - 1}
+            title={`${item.kind} • ${item.titulo}`}
+            subtitle={`${formatDateBR(item.data)}${item.detalhe ? ` • ${item.detalhe}` : ''}`}
+            right={
+              item.id_nota != null ? (
+                <Tag text="Nota" tone="blue" />
+              ) : (
+                <Tag text="Atendimento" tone="green" />
+              )
             }
+            onPress={
+              item.id_nota != null
+                ? () =>
+                    navigation.navigate('Notas', {
+                      screen: 'NoteForm',
+                      params: { noteId: item.id_nota },
+                      initial: false,
+                    })
+                : undefined
+            }
+          />
+        ))}
+      </Card>
+
+      <Card>
+        <SectionTitle title="Serviços do veículo" subtitle={`${tarefas.length} serviço(s)`} />
+        {tarefas.length === 0 ? (
+          <EmptyState icon="construct-outline" text="Nenhum serviço vinculado a este veículo." />
+        ) : null}
+        {tarefas.map((t, idx) => (
+          <ListRow
+            key={t.id}
+            last={idx === tarefas.length - 1}
+            title={t.nome || 'Serviço'}
+            subtitle={`${t.status || 'A fazer'}${t.data_prevista ? ` • Previsão: ${formatDateBR(t.data_prevista)}` : ''}${t.responsavel ? ` • ${t.responsavel}` : ''}`}
+            right={<Tag text={t.status || 'A fazer'} tone={statusTone(t.status)} />}
           />
         ))}
       </Card>
