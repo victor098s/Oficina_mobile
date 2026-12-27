@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   View,
@@ -68,11 +68,12 @@ const EMPTY_CLIENTS = [];
 
 export default function ServiceNoteFormScreen({ route, navigation }) {
   const noteId = route.params?.noteId;
-  const { data, flash, refresh, theme } = useApp();
+  const { data, flash, theme } = useApp();
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const clients = data.clients || EMPTY_CLIENTS;
   const [loading, setLoading] = useState(!!noteId);
   const [saving, setSaving] = useState(false);
+  const saveInProgress = useRef(false);
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -227,6 +228,7 @@ export default function ServiceNoteFormScreen({ route, navigation }) {
   }
 
   async function save() {
+    if (saveInProgress.current) return;
     if (!form.cliente_nome.trim()) {
       flash("Informe o nome do cliente.", "error");
       return;
@@ -235,6 +237,7 @@ export default function ServiceNoteFormScreen({ route, navigation }) {
       flash("Informe a descrição do serviço.", "error");
       return;
     }
+    saveInProgress.current = true;
     setSaving(true);
     try {
       const payload = {
@@ -245,17 +248,13 @@ export default function ServiceNoteFormScreen({ route, navigation }) {
         valor_pecas: toNum(form.valor_pecas),
         valor_mao_obra: toNum(form.valor_mao_obra),
       };
-      const saved = await apiInvoke("nota.save", payload);
+      await apiInvoke("nota.save", payload);
       flash("Nota salva.");
-      await refresh({ silent: true });
-      if (!form.id_nota && saved?.id_nota) {
-        navigation.replace("NoteForm", { noteId: saved.id_nota });
-      } else {
-        navigation.goBack();
-      }
+      navigation.goBack();
     } catch (e) {
       flash(e.message || "Não foi possível salvar.", "error");
     } finally {
+      saveInProgress.current = false;
       setSaving(false);
     }
   }
