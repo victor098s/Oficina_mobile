@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon_app.png",
     "userInterfaceStyle": "dark",
-    "splash": {
-      "image": "./assets/icon_app.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#111318"
-    },
     "ios": {
       "supportsTablet": true
     },
@@ -36,6 +31,26 @@
     },
     "updates": {
       "url": "https://u.expo.dev/93290332-426b-4538-9aae-525da563c7cd"
-    }
+    },
+    "plugins": [
+      "@react-native-community/datetimepicker",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon_app.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#111318"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "O Oficina JR precisa acessar o microfone para gravar o áudio da nota de serviço.",
+          "recordAudioAndroid": true
+        }
+      ],
+      "expo-asset"
+    ]
   }
 }

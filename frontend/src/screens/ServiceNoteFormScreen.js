@@ -26,7 +26,14 @@ import DateInput from "../components/DateInput";
 import { radius, spacing, typography } from "../theme";
 import { todayISO, moneyBR } from "../utils/format";
 import { apiInvoke } from "../api/client";
-import { Audio } from "expo-av";
+
+import {
+  useAudioRecorder,
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+} from "expo-audio";
+
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 
@@ -62,6 +69,7 @@ const EMPTY_CLIENTS = [];
 export default function ServiceNoteFormScreen({ route, navigation }) {
   const noteId = route.params?.noteId;
   const { data, flash, refresh, theme } = useApp();
+  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const clients = data.clients || EMPTY_CLIENTS;
   const [loading, setLoading] = useState(!!noteId);
   const [saving, setSaving] = useState(false);
@@ -353,42 +361,57 @@ export default function ServiceNoteFormScreen({ route, navigation }) {
     }
   }
 
-  async function startRecording() {
-    try {
-      setAiError("");
-      const perm = await Audio.requestPermissionsAsync();
-      if (!perm.granted) {
-        setAiError("Permissão de microfone negada.");
-        return;
-      }
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-      });
-      const { recording: rec } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY,
-      );
-      setRecording(rec);
-      setRecordingUri("");
-    } catch (e) {
-      setAiError(e.message || "Não foi possível iniciar a gravação.");
-    }
-  }
+async function startRecording() {
+  try {
+    setAiError("");
 
-  async function stopRecording() {
-    try {
-      if (!recording) return;
-      await recording.stopAndUnloadAsync();
-      const uri = recording.getURI();
-      setRecording(null);
-      setRecordingUri(uri || "");
-      setRecordingMime("audio/m4a");
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
-    } catch (e) {
-      setAiError(e.message || "Falha ao parar gravação.");
-      setRecording(null);
+    const permission = await requestRecordingPermissionsAsync();
+
+    if (!permission.granted) {
+      setAiError("Permissão de microfone negada.");
+      return;
     }
+
+    await setAudioModeAsync({
+      allowsRecording: true,
+      playsInSilentMode: true,
+    });
+
+    await audioRecorder.prepareToRecordAsync();
+    audioRecorder.record();
+
+    setRecording(true);
+    setRecordingUri("");
+  } catch (e) {
+    setRecording(null);
+    setAiError(e.message || "Não foi possível iniciar a gravação.");
   }
+}
+
+async function stopRecording() {
+  try {
+    if (!recording) return;
+
+    await audioRecorder.stop();
+
+    const uri = audioRecorder.uri;
+
+    setRecording(null);
+    setRecordingUri(uri || "");
+
+    setRecordingMime(
+      Platform.OS === "web" ? "audio/webm" : "audio/m4a"
+    );
+
+    await setAudioModeAsync({
+      allowsRecording: false,
+      playsInSilentMode: true,
+    });
+  } catch (e) {
+    setAiError(e.message || "Falha ao parar gravação.");
+    setRecording(null);
+  }
+}
 
   async function pickAudioFile() {
     try {
