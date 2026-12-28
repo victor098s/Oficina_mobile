@@ -77,6 +77,7 @@ Depois abra no emulador Android/iOS ou Expo Go.
   - `DATABASE_URL` (connection string do Neon) **ou** `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` + `DB_SSL=true`
   - `API_AUTH_TOKEN` (obrigatório; a API recusa iniciar exposta sem token)
   - `GEMINI_API_KEY` (se usar as funções de IA)
+- Configure `DATABASE_URL` em **Render > serviço do backend > Environment**; o `backend/.env` local não é enviado com o deploy.
 - O backend detecta `PORT` automaticamente e escuta em `0.0.0.0`.
 - Health check: `GET /api/health`
 

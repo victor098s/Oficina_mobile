@@ -10,8 +10,8 @@ dotenv.config({
 const { Pool } = pg;
 
 const dbVars = ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME"];
-const hasDbVars = dbVars.every((key) => process.env[key]);
 const connectionString = process.env.DATABASE_URL?.trim();
+const hasDbVars = !connectionString && dbVars.every((key) => process.env[key]);
 
 if (!hasDbVars && !connectionString) {
   throw new Error(
