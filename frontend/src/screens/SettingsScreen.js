@@ -14,7 +14,7 @@ import {
   PrimaryButton,
 } from '../components/ui';
 import { radius, spacing, typography } from '../theme';
-import { testConnection, getApiBaseUrl } from '../api/client';
+import { testConnection } from '../api/client';
 
 export default function SettingsScreen() {
   const { refresh, refreshing, error, flash, data, invoke, theme } = useApp();
@@ -24,10 +24,10 @@ export default function SettingsScreen() {
   async function handleTest() {
     setTesting(true);
     try {
-      const res = await testConnection();
-      flash(`Conectado: ${res.service || 'API OK'}`);
-    } catch (e) {
-      Alert.alert('Falha na conexão', e.message || 'Não foi possível conectar ao backend.');
+      await testConnection();
+      flash('Conexão funcionando. Os dados já podem ser atualizados.');
+    } catch {
+      Alert.alert('Não foi possível verificar', 'Confira sua conexão e tente novamente.');
     } finally {
       setTesting(false);
     }
@@ -36,8 +36,8 @@ export default function SettingsScreen() {
   async function saveTheme(nextTheme) {
     try {
       await invoke('settings.save', { theme: nextTheme }, { successMessage: 'Tema atualizado.' });
-    } catch (e) {
-      flash(e.message || 'Não foi possível salvar o tema.', 'error');
+    } catch {
+      flash('Não foi possível atualizar o tema.', 'error');
     }
   }
 
@@ -54,7 +54,7 @@ export default function SettingsScreen() {
       }
     >
       <PageHeader
-        subtitle="Consulte os dados da oficina e personalize a aparência do sistema."
+        subtitle="Gerencie as informações da oficina e personalize a aparência do sistema."
       />
 
       <WorkshopProfileCard
@@ -65,10 +65,10 @@ export default function SettingsScreen() {
       />
 
       <Card>
-        <SectionTitle title="Conta em uso" subtitle="Informações de acesso ao espaço de trabalho" />
-        <InfoLine label="Usuário" value="Júnior Almeida" />
-        <InfoLine label="Permissão" value="Gerente Técnico / Administrador" />
-        <InfoLine label="Idioma" value="Português (Brasil)" last />
+        <SectionTitle title="Preferências regionais" subtitle="Formatos usados nos registros da oficina" />
+        <InfoLine label="Idioma" value="Português (Brasil)" />
+        <InfoLine label="Moeda" value="Real brasileiro (R$)" />
+        <InfoLine label="Formato de data" value="Dia / mês / ano" last />
       </Card>
 
       <Card>
@@ -94,14 +94,10 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <SectionTitle title="Conexão com a API" subtitle="Backend no Render + PostgreSQL" />
-        <InfoLine label="URL da API" value={getApiBaseUrl()} last />
-        <Text style={[typography.sectionSubtitle, styles.connHint, { color: theme.muted }]}>
-          A comunicação é feita com o backend configurado (padrão: Render). Use EXPO_PUBLIC_API_URL para apontar para outro endereço, como o backend local.
-        </Text>
+        <SectionTitle title="Conexão e dados" subtitle="Verifique a disponibilidade e atualize as informações da oficina" />
         <ButtonRow>
           <PrimaryButton
-            title={testing ? 'Testando...' : 'Testar conexão'}
+            title={testing ? 'Verificando...' : 'Verificar conexão'}
             onPress={handleTest}
             disabled={testing}
             loading={testing}
@@ -116,28 +112,21 @@ export default function SettingsScreen() {
         </ButtonRow>
       </Card>
 
-      {error ? <ErrorBlock message={error} onRetry={() => refresh({ suppressFlash: true })} /> : null}
+      {error ? (
+        <ErrorBlock
+          message="Não foi possível carregar as informações agora. Confira sua conexão e tente novamente."
+          onRetry={() => refresh({ suppressFlash: true })}
+        />
+      ) : null}
 
-      <Card>
-        <SectionTitle
-          title="Dados"
-          subtitle="No mobile os dados ficam no servidor PostgreSQL."
-        />
-        <InfoLine label="Banco de dados" value="PostgreSQL (local ou Neon)" />
-        <InfoLine
-          label="Imagens/documentos"
-          value="Fotos dos veículos no PostgreSQL; documentos em backend/storage"
-          last
-        />
-      </Card>
     </Screen>
   );
 }
 
 function WorkshopProfileCard({ settings, invoke, flash }) {
   const [nomeOficina, setNomeOficina] = React.useState(settings.nome_oficina || 'Oficina JR');
-  const [cidade, setCidade] = React.useState(settings.cidade || 'São Paulo, SP');
-  const [horario, setHorario] = React.useState(settings.horario || 'Segunda a sexta - 08:00 às 17:00');
+  const [cidade, setCidade] = React.useState(settings.cidade || '');
+  const [horario, setHorario] = React.useState(settings.horario || '');
   const [saving, setSaving] = React.useState(false);
 
   async function saveProfile() {
@@ -149,8 +138,8 @@ function WorkshopProfileCard({ settings, invoke, flash }) {
         { nome_oficina: nomeOficina, cidade, horario },
         { successMessage: 'Dados da oficina salvos.' }
       );
-    } catch (e) {
-      flash(e.message || 'Não foi possível salvar.', 'error');
+    } catch {
+      flash('Não foi possível salvar os dados da oficina.', 'error');
     } finally {
       setSaving(false);
     }
@@ -158,11 +147,20 @@ function WorkshopProfileCard({ settings, invoke, flash }) {
 
   return (
     <Card>
-      <SectionTitle title="Perfil da oficina" subtitle="Dados exibidos no ambiente de gestão" />
+      <SectionTitle title="Perfil da oficina" subtitle="Informações usadas nos documentos da oficina" />
       <Input label="Nome comercial" value={nomeOficina} onChangeText={setNomeOficina} />
-      <Input label="Cidade" value={cidade} onChangeText={setCidade} />
-      <Input label="Horário de atendimento" value={horario} onChangeText={setHorario} />
-      <InfoLine label="Fuso horário" value="Horário de Brasília - UTC-3" last />
+      <Input
+        label="Cidade"
+        value={cidade}
+        onChangeText={setCidade}
+        placeholder="Informe a cidade"
+      />
+      <Input
+        label="Horário de atendimento"
+        value={horario}
+        onChangeText={setHorario}
+        placeholder="Informe os dias e horários"
+      />
       <View style={styles.cardFooter}>
         <PrimaryButton
           title={saving ? 'Salvando...' : 'Salvar dados da oficina'}
@@ -202,10 +200,6 @@ function ThemeOption({ theme, icon, title, desc, active, onPress }) {
 const styles = StyleSheet.create({
   cardFooter: {
     marginTop: spacing.md,
-  },
-  connHint: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.md,
   },
   themeOption: {
     borderWidth: 1,

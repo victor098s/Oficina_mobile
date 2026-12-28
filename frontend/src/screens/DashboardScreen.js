@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, RefreshControl, TouchableOpacity, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import {
@@ -29,6 +30,7 @@ function currentMonthISO() {
 
 export default function DashboardScreen({ navigation }) {
   const { data, loading, error, refresh, refreshing, theme } = useApp();
+  const insets = useSafeAreaInsets();
   const [revenueRange, setRevenueRange] = useState('1a');
   const [servicesMonth, setServicesMonth] = useState(currentMonthISO);
   const [services, setServices] = useState({ current_total: 0, previous_total: 0, weeks: [] });
@@ -68,6 +70,7 @@ export default function DashboardScreen({ navigation }) {
 
   return (
     <Screen
+      contentContainerStyle={{ paddingTop: spacing.lg + insets.top }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
