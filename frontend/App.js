@@ -9,7 +9,11 @@ function Shell() {
   const { themeName } = useApp();
   return (
     <>
-      <StatusBar style={themeName === 'light' ? 'dark' : 'light'} />
+      <StatusBar
+        style={themeName === 'light' ? 'dark' : 'light'}
+        backgroundColor={themeName === 'light' ? '#F3F6FA' : '#111318'}
+        translucent={false}
+      />
       <AppNavigator />
       <ToastHost />
     </>

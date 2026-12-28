@@ -461,10 +461,10 @@ export function EmptyState({ icon = 'file-tray-outline', text }) {
   );
 }
 
-export function LoadingBlock({ text = 'Carregando...' }) {
+export function LoadingBlock({ text = 'Carregando...', style }) {
   const { theme } = useApp();
   return (
-    <View style={styles.loadingBlock}>
+    <View style={[styles.loadingBlock, style]}>
       <ActivityIndicator color={theme.tabActive} />
       <Text style={[styles.loadingText, { color: theme.muted }]}>{text}</Text>
     </View>

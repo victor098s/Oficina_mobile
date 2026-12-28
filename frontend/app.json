@@ -2,14 +2,21 @@
   "expo": {
     "name": "Oficina JR Mobile",
     "slug": "oficina-jr-mobile",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon_app.png",
     "userInterfaceStyle": "dark",
+    "androidStatusBar": {
+      "barStyle": "light-content",
+      "backgroundColor": "#111318",
+      "translucent": false,
+      "hidden": false
+    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "edgeToEdgeEnabled": false,
       "adaptiveIcon": {
         "backgroundColor": "#111318",
         "foregroundImage": "./assets/icon_app.png",

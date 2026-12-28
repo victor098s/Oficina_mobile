@@ -60,8 +60,8 @@ export default function DashboardScreen({ navigation }) {
 
   if (loading && !data.clients.length) {
     return (
-      <Screen scroll={false}>
-        <LoadingBlock text="Carregando painel..." />
+      <Screen scroll={false} style={styles.initialLoadingScreen}>
+        <LoadingBlock text="Carregando painel..." style={styles.initialLoadingBlock} />
       </Screen>
     );
   }
@@ -232,6 +232,13 @@ function QuickAction({ theme, icon, label, onPress }) {
 }
 
 const styles = StyleSheet.create({
+  initialLoadingScreen: {
+    padding: 0,
+  },
+  initialLoadingBlock: {
+    flex: 1,
+    justifyContent: 'center',
+  },
   hero: {
     borderRadius: radius.xl,
     padding: spacing.xl,
