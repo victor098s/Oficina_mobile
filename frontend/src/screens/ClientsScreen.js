@@ -69,7 +69,7 @@ export default function ClientsScreen({ navigation }) {
                 navigation.navigate("ClientDetail", { clientId: c.id })
               }
               title={c.nome}
-              subtitle={`${c.whatsapp || "Sem WhatsApp"}${c.email ? ` • ${c.email}` : ""}${c.veiculo?.placa ? ` • ${c.veiculo.placa}` : ""}`}
+              subtitle={`${c.whatsapp || "Sem WhatsApp"}${c.veiculo?.placa ? ` • ${c.veiculo.placa}` : ""}`}
               right={
                 <View style={styles.rowRight}>
                   <Tag text={c.status || "Ativo"} tone={statusTone(c.status)} />
