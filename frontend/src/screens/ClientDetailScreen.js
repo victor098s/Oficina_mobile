@@ -149,6 +149,7 @@ export default function ClientDetailScreen({ route, navigation }) {
       <Card>
         <SectionTitle title="Dados do cliente" />
         <InfoLine label="WhatsApp" value={client.whatsapp} />
+        <InfoLine label="Email" value={client.email} />
         <InfoLine label="Endereço" value={client.endereco} />
         <InfoLine label="Observações" value={client.observacoes} />
         <InfoLine label="Cadastro" value={formatDateBR(client.data_cadastro || client.data_criacao)} last />

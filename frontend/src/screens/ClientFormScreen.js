@@ -37,6 +37,7 @@ export default function ClientFormScreen({ route, navigation }) {
     id: existing?.id,
     nome: existing?.nome || '',
     whatsapp: existing?.whatsapp || '',
+    email: existing?.email || '',
     endereco: existing?.endereco || '',
     observacoes: existing?.observacoes || '',
     status: existing?.status || 'Ativo',
@@ -121,6 +122,15 @@ export default function ClientFormScreen({ route, navigation }) {
         />
         <Input label="Nome *" value={form.nome} onChangeText={(v) => set('nome', v)} placeholder="Nome completo" />
         <Input label="WhatsApp" value={form.whatsapp} onChangeText={(v) => set('whatsapp', v)} placeholder="(00) 00000-0000" keyboardType="phone-pad" />
+        <Input
+          label="Email"
+          value={form.email}
+          onChangeText={(v) => set('email', v)}
+          placeholder="cliente@email.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
         <Input label="Endereço" value={form.endereco} onChangeText={(v) => set('endereco', v)} placeholder="Rua, número, bairro" />
         <Input label="Observações" value={form.observacoes} onChangeText={(v) => set('observacoes', v)} placeholder="Notas sobre o cliente" multiline />
         <FieldLabel>Status</FieldLabel>

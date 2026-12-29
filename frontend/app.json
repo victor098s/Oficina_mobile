@@ -19,9 +19,7 @@
       "edgeToEdgeEnabled": false,
       "adaptiveIcon": {
         "backgroundColor": "#111318",
-        "foregroundImage": "./assets/icon_app.png",
-        "backgroundImage": "./assets/icon_app.png",
-        "monochromeImage": "./assets/icon_app.png"
+        "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "package": "com.victor098s.oficinajrmobile"
     },
@@ -44,7 +42,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icon_app.png",
+          "image": "./assets/splash-icon.png",
           "imageWidth": 150,
           "resizeMode": "contain",
           "backgroundColor": "#111318"

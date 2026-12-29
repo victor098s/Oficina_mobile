@@ -25,7 +25,7 @@ export default function ClientsScreen({ navigation }) {
     if (!term) return list;
     return list.filter((c) => {
       const hay =
-        `${c.nome || ""} ${c.whatsapp || ""} ${(c.veiculos || []).map((v) => `${v.placa} ${v.modelo} ${v.marca}`).join(" ")}`.toLowerCase();
+        `${c.nome || ""} ${c.whatsapp || ""} ${c.email || ""} ${(c.veiculos || []).map((v) => `${v.placa} ${v.modelo} ${v.marca}`).join(" ")}`.toLowerCase();
       return hay.includes(term);
     });
   }, [data.clients, q]);
@@ -49,7 +49,7 @@ export default function ClientsScreen({ navigation }) {
           <SearchField
             value={q}
             onChangeText={setQ}
-            placeholder="Nome, WhatsApp, placa..."
+            placeholder="Nome, WhatsApp, email, placa..."
           />
         }
       />
@@ -69,7 +69,7 @@ export default function ClientsScreen({ navigation }) {
                 navigation.navigate("ClientDetail", { clientId: c.id })
               }
               title={c.nome}
-              subtitle={`${c.whatsapp || "Sem WhatsApp"}${c.veiculo?.placa ? ` • ${c.veiculo.placa}` : ""}`}
+              subtitle={`${c.whatsapp || "Sem WhatsApp"}${c.email ? ` • ${c.email}` : ""}${c.veiculo?.placa ? ` • ${c.veiculo.placa}` : ""}`}
               right={
                 <View style={styles.rowRight}>
                   <Tag text={c.status || "Ativo"} tone={statusTone(c.status)} />
