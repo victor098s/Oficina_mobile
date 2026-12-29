@@ -2,7 +2,7 @@
   "expo": {
     "name": "Oficina JR Mobile",
     "slug": "oficina-jr-mobile",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon_app.png",
     "userInterfaceStyle": "dark",
