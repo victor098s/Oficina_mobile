@@ -58,7 +58,7 @@ export default function SettingsScreen() {
       />
 
       <WorkshopProfileCard
-        key={`${settings.nome_oficina || ''}|${settings.cidade || ''}|${settings.horario || ''}`}
+        key={`${settings.nome_oficina || ''}|${settings.cidade || ''}|${settings.endereco || ''}|${settings.whatsapp || ''}|${settings.instagram || ''}|${settings.horario || ''}`}
         settings={settings}
         invoke={invoke}
         flash={flash}
@@ -126,6 +126,9 @@ export default function SettingsScreen() {
 function WorkshopProfileCard({ settings, invoke, flash }) {
   const [nomeOficina, setNomeOficina] = React.useState(settings.nome_oficina || 'Oficina JR');
   const [cidade, setCidade] = React.useState(settings.cidade || '');
+  const [endereco, setEndereco] = React.useState(settings.endereco || '');
+  const [whatsapp, setWhatsapp] = React.useState(settings.whatsapp || '');
+  const [instagram, setInstagram] = React.useState(settings.instagram || '');
   const [horario, setHorario] = React.useState(settings.horario || '');
   const [saving, setSaving] = React.useState(false);
 
@@ -135,7 +138,7 @@ function WorkshopProfileCard({ settings, invoke, flash }) {
     try {
       await invoke(
         'settings.save',
-        { nome_oficina: nomeOficina, cidade, horario },
+        { nome_oficina: nomeOficina, cidade, endereco, whatsapp, instagram, horario },
         { successMessage: 'Dados da oficina salvos.' }
       );
     } catch {
@@ -154,6 +157,26 @@ function WorkshopProfileCard({ settings, invoke, flash }) {
         value={cidade}
         onChangeText={setCidade}
         placeholder="Informe a cidade"
+      />
+      <Input
+        label="Endereço"
+        value={endereco}
+        onChangeText={setEndereco}
+        placeholder="Rua, número, bairro"
+      />
+      <Input
+        label="WhatsApp"
+        value={whatsapp}
+        onChangeText={setWhatsapp}
+        placeholder="(00) 00000-0000"
+        keyboardType="phone-pad"
+      />
+      <Input
+        label="Instagram"
+        value={instagram}
+        onChangeText={setInstagram}
+        placeholder="@oficina"
+        autoCapitalize="none"
       />
       <Input
         label="Horário de atendimento"
