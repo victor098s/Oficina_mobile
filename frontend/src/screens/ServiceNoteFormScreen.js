@@ -68,7 +68,7 @@ const EMPTY_CLIENTS = [];
 
 export default function ServiceNoteFormScreen({ route, navigation }) {
   const noteId = route.params?.noteId;
-  const { data, flash, theme } = useApp();
+  const { data, flash, refresh, theme } = useApp();
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const clients = data.clients || EMPTY_CLIENTS;
   const [loading, setLoading] = useState(!!noteId);

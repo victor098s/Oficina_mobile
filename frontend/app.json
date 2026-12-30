@@ -16,7 +16,6 @@
       "supportsTablet": true
     },
     "android": {
-      "edgeToEdgeEnabled": false,
       "adaptiveIcon": {
         "backgroundColor": "#111318",
         "foregroundImage": "./assets/android-icon-foreground.png"
