@@ -37,7 +37,7 @@ const poolConfig = hasDbVars
     }
   : { connectionString };
 
-// Neon e outros bancos em nuvem exigem SSL. Por padrão, ativa em hosts remotos.
+// Hosts remotos exigem SSL. Por padrão, ativa SSL fora da máquina local.
 if (sslFlag === "true" || (sslFlag !== "false" && !isLocal)) {
   poolConfig.ssl = { rejectUnauthorized: false };
 }

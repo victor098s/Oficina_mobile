@@ -14,11 +14,21 @@ import {
   PrimaryButton,
 } from '../components/ui';
 import { radius, spacing, typography } from '../theme';
-import { testConnection } from '../api/client';
+import {
+  getApiBaseUrl,
+  getApiToken,
+  isElectronApiAvailable,
+  saveApiConfiguration,
+  testConnection,
+} from '../api/client';
 
 export default function SettingsScreen() {
   const { refresh, refreshing, error, flash, data, invoke, theme } = useApp();
   const [testing, setTesting] = React.useState(false);
+  const [apiUrl, setApiUrl] = React.useState(getApiBaseUrl());
+  const [apiToken, setApiToken] = React.useState(getApiToken());
+  const [savingApi, setSavingApi] = React.useState(false);
+  const usingElectronApi = isElectronApiAvailable();
   const settings = data?.settings || {};
 
   async function handleTest() {
@@ -26,10 +36,33 @@ export default function SettingsScreen() {
     try {
       await testConnection();
       flash('Conexão funcionando. Os dados já podem ser atualizados.');
-    } catch {
-      Alert.alert('Não foi possível verificar', 'Confira sua conexão e tente novamente.');
+    } catch (e) {
+      Alert.alert('Não foi possível verificar', e.message || 'Confira sua conexão e tente novamente.');
     } finally {
       setTesting(false);
+    }
+  }
+
+  async function saveApi() {
+    if (savingApi) return;
+    setSavingApi(true);
+    try {
+      await saveApiConfiguration({ baseUrl: apiUrl, token: apiToken });
+      flash('Conexão da oficina salva. Verificando servidor...');
+      try {
+        await testConnection();
+        flash('Conexão funcionando. Os dados já podem ser atualizados.');
+        await refresh({ silent: true, suppressFlash: true });
+      } catch (e) {
+        Alert.alert(
+          'Conexão salva, servidor indisponível',
+          e.message || 'Verifique o backend e a rede Wi-Fi.'
+        );
+      }
+    } catch (e) {
+      Alert.alert('Não foi possível salvar', e.message || 'Confira os dados da conexão.');
+    } finally {
+      setSavingApi(false);
     }
   }
 
@@ -94,8 +127,47 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <SectionTitle title="Conexão e dados" subtitle="Verifique a disponibilidade e atualize as informações da oficina" />
+        <SectionTitle
+          title="Conexão e dados"
+          subtitle={
+            usingElectronApi
+              ? 'Conectado à API local que lê e grava no SQLite do projeto Electron.'
+              : 'Conecte-se à API do projeto Electron para acessar os dados do SQLite.'
+          }
+        />
+        {usingElectronApi ? (
+          <InfoLine label="API local" value={getApiBaseUrl()} last />
+        ) : (
+          <>
+            <Input
+              label="URL da API"
+              value={apiUrl}
+              onChangeText={setApiUrl}
+              placeholder="http://192.168.0.100:3333"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <Input
+              label="Token de autenticação"
+              value={apiToken}
+              onChangeText={setApiToken}
+              placeholder="Informe o token configurado no backend"
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+            />
+          </>
+        )}
         <ButtonRow>
+          {!usingElectronApi ? (
+            <PrimaryButton
+              title={savingApi ? 'Salvando...' : 'Salvar conexão'}
+              onPress={saveApi}
+              disabled={savingApi}
+              loading={savingApi}
+              icon="save-outline"
+            />
+          ) : null}
           <PrimaryButton
             title={testing ? 'Verificando...' : 'Verificar conexão'}
             onPress={handleTest}

@@ -466,6 +466,6 @@ export async function migrateVehiclePhotosFromDisk(root = "") {
     }
   }
   if (migrated > 0)
-    console.log(`${migrated} foto(s) de veículo migrada(s) para o PostgreSQL.`);
+    console.log(`${migrated} foto(s) de veículo migrada(s) para o banco ativo.`);
   return migrated;
 }

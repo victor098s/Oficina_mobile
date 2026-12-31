@@ -16,8 +16,7 @@ import {
 const here = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(here, "../../.env") });
 
-// Backend padrão no Render, o mesmo usado pelo app mobile.
-// Para usar um backend local, defina OFICINA_API_URL em backend/.env.
+// Para usar o backend da rede local, defina OFICINA_API_URL no ambiente do desktop.
 const apiBaseUrl =
   normalizeBaseUrl(process.env.OFICINA_API_URL) || DEFAULT_API_URL;
 const apiToken = String(
@@ -131,7 +130,7 @@ app
     ipcMain.handle("oficina:backup", async () => {
       if (api.isRemote) {
         throw new Error(
-          `Backup local indisponível: o aplicativo está conectado à API remota (${api.baseUrl}). Use os backups do provedor do banco (Neon/Render).`,
+          `Backup local indisponível: o aplicativo está conectado a uma API externa (${api.baseUrl}). Use a interface de backup correspondente ao banco ativo.`,
         );
       }
       const { filePath, canceled } = await dialog.showSaveDialog({
@@ -172,7 +171,7 @@ app
     ipcMain.handle("oficina:restore", async () => {
       if (api.isRemote) {
         throw new Error(
-          `Restauração local indisponível: o aplicativo está conectado à API remota (${api.baseUrl}). Use os backups do provedor do banco (Neon/Render).`,
+          `Restauração local indisponível: o aplicativo está conectado a uma API externa (${api.baseUrl}). Use a interface de restauração correspondente ao banco ativo.`,
         );
       }
       const { filePaths, canceled } = await dialog.showOpenDialog({

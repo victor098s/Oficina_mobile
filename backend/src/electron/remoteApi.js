@@ -1,4 +1,4 @@
-export const DEFAULT_API_URL = "https://projeto-p2qj.onrender.com";
+export const DEFAULT_API_URL = "";
 
 export function normalizeBaseUrl(value) {
   return String(value || "")
@@ -19,6 +19,9 @@ export function isRemoteUrl(baseUrl) {
 
 export function createRemoteApi({ baseUrl, token } = {}) {
   const base = normalizeBaseUrl(baseUrl) || DEFAULT_API_URL;
+  if (!base) {
+    throw new Error("Configure OFICINA_API_URL com o endereço local da API.");
+  }
   const authToken = String(token || "").trim();
 
   async function invoke(action, payload = {}) {
@@ -41,7 +44,7 @@ export function createRemoteApi({ baseUrl, token } = {}) {
     const body = await response.json().catch(() => null);
     if (response.status === 401) {
       throw new Error(
-        "Não autorizado. Configure API_AUTH_TOKEN em backend/.env com o mesmo valor configurado no Render.",
+        "Não autorizado. Configure API_AUTH_TOKEN no backend e use o mesmo valor no aplicativo.",
       );
     }
     if (!response.ok || !body?.ok) {

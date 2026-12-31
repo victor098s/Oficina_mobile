@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
-import { apiInvoke } from '../api/client';
+import { apiInvoke, loadApiConfiguration } from '../api/client';
 import { getTheme } from '../theme';
 
 const AppCtx = createContext(null);
@@ -62,7 +62,8 @@ export function AppProvider({ children }) {
   useEffect(() => {
     let active = true;
 
-    apiInvoke('init')
+    loadApiConfiguration()
+      .then(() => apiInvoke('init'))
       .then((d) => {
         if (!active) return;
         setData({

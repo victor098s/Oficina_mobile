@@ -7,7 +7,7 @@ import { createAppController } from "./controllers/appController.js";
 import { migrateVehiclePhotosFromDisk } from "./models/appModel.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-// Render define PORT automaticamente e exige escuta em 0.0.0.0.
+// Quando exposto pela rede local, o servidor precisa escutar em 0.0.0.0.
 const port = Number(process.env.PORT || process.env.API_PORT || 3333);
 const host =
   process.env.API_HOST || (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
