@@ -106,9 +106,10 @@ export default function ServiceNotesScreen({ navigation }) {
         id_nota: note.id_nota,
         status_pagamento: nextStatus,
       });
+      const currentNote = await apiInvoke('nota.get', { id_nota: note.id_nota });
       setNotes((current) =>
         current.map((item) =>
-          item.id_nota === note.id_nota ? { ...item, ...(saved || {}) } : item
+          item.id_nota === note.id_nota ? { ...item, ...(saved || {}), ...(currentNote || {}) } : item
         )
       );
       await refresh({ silent: true, suppressFlash: true });

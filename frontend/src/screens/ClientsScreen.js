@@ -7,13 +7,9 @@ import {
   Card,
   SearchField,
   ListRow,
-  Tag,
-  statusTone,
   EmptyState,
 } from "../components/ui";
 import { spacing, typography } from "../theme";
-import { formatDateBR } from "../utils/format";
-import { serviceRecords, nextAppointment } from "../utils/history";
 
 export default function ClientsScreen({ navigation }) {
   const { data, refresh, refreshing, theme } = useApp();
@@ -59,8 +55,6 @@ export default function ClientsScreen({ navigation }) {
           <EmptyState icon="people-outline" text="Nenhum cliente encontrado." />
         ) : null}
         {rows.map((c, idx) => {
-          const lastService = serviceRecords(c)[0] || null;
-          const next = nextAppointment(c);
           return (
             <ListRow
               key={c.id}
@@ -72,7 +66,6 @@ export default function ClientsScreen({ navigation }) {
               subtitle={`${c.whatsapp || "Sem WhatsApp"}${c.veiculo?.placa ? ` • ${c.veiculo.placa}` : ""}`}
               right={
                 <View style={styles.rowRight}>
-                  <Tag text={c.status || "Ativo"} tone={statusTone(c.status)} />
                   <Text style={[typography.micro, { color: theme.muted }]}>
                     {(c.veiculos || []).length} veículo(s)
                   </Text>

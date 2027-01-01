@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Alert, RefreshControl, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, RefreshControl, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import {
@@ -10,61 +10,13 @@ import {
   InfoLine,
   Input,
   ButtonRow,
-  ErrorBlock,
   PrimaryButton,
 } from '../components/ui';
 import { radius, spacing, typography } from '../theme';
-import {
-  getApiBaseUrl,
-  getApiToken,
-  isElectronApiAvailable,
-  saveApiConfiguration,
-  testConnection,
-} from '../api/client';
 
 export default function SettingsScreen() {
-  const { refresh, refreshing, error, flash, data, invoke, theme } = useApp();
-  const [testing, setTesting] = React.useState(false);
-  const [apiUrl, setApiUrl] = React.useState(getApiBaseUrl());
-  const [apiToken, setApiToken] = React.useState(getApiToken());
-  const [savingApi, setSavingApi] = React.useState(false);
-  const usingElectronApi = isElectronApiAvailable();
+  const { refresh, refreshing, flash, data, invoke, theme } = useApp();
   const settings = data?.settings || {};
-
-  async function handleTest() {
-    setTesting(true);
-    try {
-      await testConnection();
-      flash('Conexão funcionando. Os dados já podem ser atualizados.');
-    } catch (e) {
-      Alert.alert('Não foi possível verificar', e.message || 'Confira sua conexão e tente novamente.');
-    } finally {
-      setTesting(false);
-    }
-  }
-
-  async function saveApi() {
-    if (savingApi) return;
-    setSavingApi(true);
-    try {
-      await saveApiConfiguration({ baseUrl: apiUrl, token: apiToken });
-      flash('Conexão da oficina salva. Verificando servidor...');
-      try {
-        await testConnection();
-        flash('Conexão funcionando. Os dados já podem ser atualizados.');
-        await refresh({ silent: true, suppressFlash: true });
-      } catch (e) {
-        Alert.alert(
-          'Conexão salva, servidor indisponível',
-          e.message || 'Verifique o backend e a rede Wi-Fi.'
-        );
-      }
-    } catch (e) {
-      Alert.alert('Não foi possível salvar', e.message || 'Confira os dados da conexão.');
-    } finally {
-      setSavingApi(false);
-    }
-  }
 
   async function saveTheme(nextTheme) {
     try {
@@ -91,7 +43,7 @@ export default function SettingsScreen() {
       />
 
       <WorkshopProfileCard
-        key={`${settings.nome_oficina || ''}|${settings.cidade || ''}|${settings.endereco || ''}|${settings.whatsapp || ''}|${settings.instagram || ''}|${settings.horario || ''}`}
+        key={`${settings.nome_oficina || ''}|${settings.cidade || ''}|${settings.endereco_oficina || settings.endereco || ''}|${settings.whatsapp_oficina || settings.whatsapp || ''}|${settings.instagram_oficina || settings.instagram || ''}|${settings.horario || ''}`}
         settings={settings}
         invoke={invoke}
         flash={flash}
@@ -126,71 +78,6 @@ export default function SettingsScreen() {
         </ButtonRow>
       </Card>
 
-      <Card>
-        <SectionTitle
-          title="Conexão e dados"
-          subtitle={
-            usingElectronApi
-              ? 'Conectado à API local que lê e grava no SQLite do projeto Electron.'
-              : 'Conecte-se à API do projeto Electron para acessar os dados do SQLite.'
-          }
-        />
-        {usingElectronApi ? (
-          <InfoLine label="API local" value={getApiBaseUrl()} last />
-        ) : (
-          <>
-            <Input
-              label="URL da API"
-              value={apiUrl}
-              onChangeText={setApiUrl}
-              placeholder="http://192.168.0.100:3333"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <Input
-              label="Token de autenticação"
-              value={apiToken}
-              onChangeText={setApiToken}
-              placeholder="Informe o token configurado no backend"
-              autoCapitalize="none"
-              autoCorrect={false}
-              secureTextEntry
-            />
-          </>
-        )}
-        <ButtonRow>
-          {!usingElectronApi ? (
-            <PrimaryButton
-              title={savingApi ? 'Salvando...' : 'Salvar conexão'}
-              onPress={saveApi}
-              disabled={savingApi}
-              loading={savingApi}
-              icon="save-outline"
-            />
-          ) : null}
-          <PrimaryButton
-            title={testing ? 'Verificando...' : 'Verificar conexão'}
-            onPress={handleTest}
-            disabled={testing}
-            loading={testing}
-            icon="wifi-outline"
-          />
-          <PrimaryButton
-            title="Atualizar dados"
-            onPress={() => refresh({ refreshing: true, silent: true, suppressFlash: true })}
-            variant="secondary"
-            icon="refresh-outline"
-          />
-        </ButtonRow>
-      </Card>
-
-      {error ? (
-        <ErrorBlock
-          message="Não foi possível carregar as informações agora. Confira sua conexão e tente novamente."
-          onRetry={() => refresh({ suppressFlash: true })}
-        />
-      ) : null}
-
     </Screen>
   );
 }
@@ -198,9 +85,9 @@ export default function SettingsScreen() {
 function WorkshopProfileCard({ settings, invoke, flash }) {
   const [nomeOficina, setNomeOficina] = React.useState(settings.nome_oficina || 'Oficina JR');
   const [cidade, setCidade] = React.useState(settings.cidade || '');
-  const [endereco, setEndereco] = React.useState(settings.endereco || '');
-  const [whatsapp, setWhatsapp] = React.useState(settings.whatsapp || '');
-  const [instagram, setInstagram] = React.useState(settings.instagram || '');
+  const [endereco, setEndereco] = React.useState(settings.endereco_oficina || settings.endereco || '');
+  const [whatsapp, setWhatsapp] = React.useState(settings.whatsapp_oficina || settings.whatsapp || '');
+  const [instagram, setInstagram] = React.useState(settings.instagram_oficina || settings.instagram || '');
   const [horario, setHorario] = React.useState(settings.horario || '');
   const [saving, setSaving] = React.useState(false);
 
@@ -210,7 +97,14 @@ function WorkshopProfileCard({ settings, invoke, flash }) {
     try {
       await invoke(
         'settings.save',
-        { nome_oficina: nomeOficina, cidade, endereco, whatsapp, instagram, horario },
+        {
+          nome_oficina: nomeOficina,
+          cidade,
+          endereco_oficina: endereco,
+          whatsapp_oficina: whatsapp,
+          instagram_oficina: instagram,
+          horario,
+        },
         { successMessage: 'Dados da oficina salvos.' }
       );
     } catch {

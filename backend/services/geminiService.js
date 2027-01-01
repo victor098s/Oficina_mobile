@@ -52,6 +52,16 @@ const EXTRACTION_SCHEMA = {
       nullable: true,
       description: "Ano do veículo se mencionado explicitamente, ou null.",
     },
+    veiculo_ano_fabricacao: {
+      type: Type.INTEGER,
+      nullable: true,
+      description: "Ano de fabricação do veículo se mencionado explicitamente, ou null.",
+    },
+    veiculo_ano_modelo: {
+      type: Type.INTEGER,
+      nullable: true,
+      description: "Ano/modelo do veículo se mencionado explicitamente, ou null.",
+    },
     veiculo_quilometragem: {
       type: Type.INTEGER,
       nullable: true,
@@ -119,7 +129,9 @@ REGRAS OBRIGATÓRIAS:
 6. Para valores monetários (valor_pecas, valor_mao_obra), extraia apenas números decimais positivos em reais (ex.: 280.00). Se houver apenas um valor total sem separar peças e mão de obra, coloque null nos campos ambíguos e explique em "conflitos".
 7. Se houver informações contraditórias ou dúbias, liste-as claramente em "conflitos".
 8. Se o modelo do veículo for um modelo amplamente conhecido cuja marca seja inequívoca (ex.: "Gol" -> marca "Volkswagen", modelo "Gol"), você pode preencher a marca correspondente; caso contrário deixe veiculo_marca como null.
-9. Mantenha acentuação e ortografia em português do Brasil.`;
+9. Mantenha acentuação e ortografia em português do Brasil.
+10. Extraia separadamente ano de fabricação e ano/modelo quando forem informados. Para cor, placa, quilometragem, marca e modelo do veículo, use somente valores explícitos no texto ou áudio.
+11. Transcreva a descrição do atendimento antes de extrair os dados e não deixe de retornar campos de veículo que tenham sido mencionados.`;
 
 function sanitizeMoneyOrNull(val) {
   if (val === undefined || val === null || val === "") return null;
@@ -137,6 +149,16 @@ function sanitizeExtracted(raw = {}) {
     raw.veiculo_ano && Number.isInteger(Number(raw.veiculo_ano)) && Number(raw.veiculo_ano) >= 1900 && Number(raw.veiculo_ano) <= 2100
       ? Number(raw.veiculo_ano)
       : null;
+  const anoFabricacao =
+    raw.veiculo_ano_fabricacao && Number.isInteger(Number(raw.veiculo_ano_fabricacao)) &&
+    Number(raw.veiculo_ano_fabricacao) >= 1900 && Number(raw.veiculo_ano_fabricacao) <= 2100
+      ? Number(raw.veiculo_ano_fabricacao)
+      : ano;
+  const anoModelo =
+    raw.veiculo_ano_modelo && Number.isInteger(Number(raw.veiculo_ano_modelo)) &&
+    Number(raw.veiculo_ano_modelo) >= 1900 && Number(raw.veiculo_ano_modelo) <= 2100
+      ? Number(raw.veiculo_ano_modelo)
+      : ano;
   const km =
     raw.veiculo_quilometragem !== null &&
     raw.veiculo_quilometragem !== undefined &&
@@ -158,6 +180,8 @@ function sanitizeExtracted(raw = {}) {
     veiculo_placa: raw.veiculo_placa ?normalizePlate(String(raw.veiculo_placa)) : null,
     veiculo_cor: raw.veiculo_cor ?String(raw.veiculo_cor).trim() : null,
     veiculo_ano: ano,
+    veiculo_ano_fabricacao: anoFabricacao,
+    veiculo_ano_modelo: anoModelo,
     veiculo_quilometragem: km,
     data_servico: dataServico,
     descricao_servico: raw.descricao_servico ?String(raw.descricao_servico).trim() : null,
@@ -287,6 +311,34 @@ async function runExtraction(parts) {
 
   const extracted = sanitizeExtracted(parsed);
   const matching = await notaServicoModel.findMatchingClientsAndVehicles(extracted);
+  const suggestedClient = matching.clientCandidates.find(
+    (client) => Number(client.id) === Number(matching.suggestedClientId),
+  );
+  const suggestedVehicle = matching.vehicleCandidates.find(
+    (vehicle) => Number(vehicle.id) === Number(matching.suggestedVehicleId),
+  ) || (suggestedClient?.veiculos || []).find(
+    (vehicle) => Number(vehicle.id) === Number(matching.suggestedVehicleId),
+  ) || null;
+
+  const fillMissing = (key, value) => {
+    if (
+      (extracted[key] === null || extracted[key] === undefined || extracted[key] === "") &&
+      value !== null && value !== undefined && value !== ""
+    ) {
+      extracted[key] = value;
+    }
+  };
+
+  if (suggestedClient) fillMissing("cliente_nome", suggestedClient.nome);
+  if (suggestedVehicle) {
+    fillMissing("veiculo_marca", suggestedVehicle.marca);
+    fillMissing("veiculo_modelo", suggestedVehicle.modelo);
+    fillMissing("veiculo_placa", suggestedVehicle.placa);
+    fillMissing("veiculo_cor", suggestedVehicle.cor);
+    fillMissing("veiculo_ano_fabricacao", suggestedVehicle.ano_fabricacao);
+    fillMissing("veiculo_ano_modelo", suggestedVehicle.ano_modelo);
+    fillMissing("veiculo_quilometragem", suggestedVehicle.quilometragem);
+  }
 
   return {
     model: usedModel,

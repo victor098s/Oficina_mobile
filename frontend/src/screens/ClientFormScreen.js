@@ -5,9 +5,7 @@ import {
   Screen,
   Card,
   SectionTitle,
-  FieldLabel,
   Input,
-  Chip,
   ActionButton,
   PrimaryButton,
 } from '../components/ui';
@@ -40,7 +38,6 @@ export default function ClientFormScreen({ route, navigation }) {
     email: existing?.email || '',
     endereco: existing?.endereco || '',
     observacoes: existing?.observacoes || '',
-    status: existing?.status || 'Ativo',
     veiculos: (existing?.veiculos?.length ? existing.veiculos : [EMPTY_VEHICLE]).map((v, index) => ({
       id: v.id || undefined,
       marca: v.marca || '',
@@ -133,12 +130,6 @@ export default function ClientFormScreen({ route, navigation }) {
         />
         <Input label="Endereço" value={form.endereco} onChangeText={(v) => set('endereco', v)} placeholder="Rua, número, bairro" />
         <Input label="Observações" value={form.observacoes} onChangeText={(v) => set('observacoes', v)} placeholder="Notas sobre o cliente" multiline />
-        <FieldLabel>Status</FieldLabel>
-        <View style={styles.chipRow}>
-          {['Ativo', 'Inativo'].map((s) => (
-            <Chip key={s} label={s} selected={form.status === s} onPress={() => set('status', s)} />
-          ))}
-        </View>
       </Card>
 
       <Card>
@@ -225,10 +216,6 @@ export default function ClientFormScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
   headerActionBtn: {
     minWidth: sizes.headerBtnMinWidth,
   },

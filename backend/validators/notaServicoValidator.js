@@ -1,4 +1,5 @@
 const ALLOWED_STATUSES = ["Rascunho", "Emitida", "Cancelada", "Arquivada"];
+const ALLOWED_PAYMENT_STATUSES = ["A pagar", "Pago"];
 const ALLOWED_AUDIO_MIMES = [
   "audio/webm",
   "audio/ogg",
@@ -114,6 +115,10 @@ export function validateNotaServicoPayload(payload = {}) {
   if (!ALLOWED_STATUSES.includes(status)) {
     throw new Error("Status da nota inválido.");
   }
+  const statusPagamento = payload.status_pagamento || "A pagar";
+  if (!ALLOWED_PAYMENT_STATUSES.includes(statusPagamento)) {
+    throw new Error("Status de pagamento inválido.");
+  }
 
   const dataServico = payload.data_servico
     ? String(payload.data_servico).slice(0, 10)
@@ -151,6 +156,7 @@ export function validateNotaServicoPayload(payload = {}) {
     observacoes: String(payload.observacoes || "").trim() || null,
     responsavel: String(payload.responsavel || "").trim() || null,
     status,
+    status_pagamento: statusPagamento,
     ...totals,
   };
 }

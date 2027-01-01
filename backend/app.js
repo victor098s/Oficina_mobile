@@ -54,7 +54,7 @@ export function createHttpApp(
     next();
   });
 
-  app.use(express.json({ limit: "20mb" }));
+  app.use(express.json({ limit: "30mb" }));
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, service: "Oficina JR API" });

@@ -108,7 +108,7 @@ export const notaServicoModel = {
     values.push(limit, offset);
     const [rowsRes, countRes] = await Promise.all([
       q(
-        `SELECT n.*, c.ativo AS cliente_ativo_atual
+        `SELECT n.*
          FROM notas_servico n
          LEFT JOIN clientes c ON c.id = n.id_cliente
          ${where}
@@ -132,7 +132,7 @@ export const notaServicoModel = {
 
   async getById(idNota) {
     const res = await q(
-      `SELECT n.*, c.ativo AS cliente_ativo_atual
+      `SELECT n.*
        FROM notas_servico n
        LEFT JOIN clientes c ON c.id = n.id_cliente
        WHERE n.id_nota = $1`,
@@ -167,11 +167,11 @@ export const notaServicoModel = {
       let snapshot = { ...data };
       if (data.id_cliente) {
         const cRes = await cx.query(
-          `SELECT id, nome, whatsapp FROM clientes WHERE id = $1 AND ativo = TRUE`,
+          `SELECT id, nome, whatsapp FROM clientes WHERE id = $1`,
           [data.id_cliente],
         );
         if (!cRes.rowCount) {
-          throw new Error("O cliente selecionado não existe ou está inativo.");
+          throw new Error("O cliente selecionado não existe.");
         }
         const c = cRes.rows[0];
         snapshot.cliente_nome_snapshot = snapshot.cliente_nome_snapshot || c.nome;
@@ -513,14 +513,12 @@ export const notaServicoModel = {
       q(
         `SELECT id, nome, whatsapp, email
          FROM clientes
-         WHERE ativo = TRUE
          ORDER BY nome`,
       ),
       q(
         `SELECT v.*, c.nome AS proprietario
          FROM veiculos v
          JOIN clientes c ON c.id = v.cliente_id
-         WHERE c.ativo = TRUE
          ORDER BY v.principal DESC, v.id`,
       ),
     ]);

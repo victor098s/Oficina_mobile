@@ -13,6 +13,15 @@ const emptyData = {
   settings: { theme: 'dark', nome_oficina: 'Oficina JR' },
 };
 
+function normalizeSettings(settings = {}) {
+  return {
+    ...settings,
+    endereco: settings.endereco || settings.endereco_oficina || '',
+    whatsapp: settings.whatsapp || settings.whatsapp_oficina || '',
+    instagram: settings.instagram || settings.instagram_oficina || '',
+  };
+}
+
 export function AppProvider({ children }) {
   const [data, setData] = useState(emptyData);
   const [loading, setLoading] = useState(true);
@@ -40,7 +49,7 @@ export function AppProvider({ children }) {
         appointments: d.appointments || [],
         tasks: d.tasks || [],
         dashboard: d.dashboard || emptyData.dashboard,
-        settings: { ...emptyData.settings, ...(d.settings || {}) },
+        settings: normalizeSettings({ ...emptyData.settings, ...(d.settings || {}) }),
       });
       setError('');
       return d;
@@ -72,7 +81,7 @@ export function AppProvider({ children }) {
           appointments: d.appointments || [],
           tasks: d.tasks || [],
           dashboard: d.dashboard || emptyData.dashboard,
-          settings: { ...emptyData.settings, ...(d.settings || {}) },
+          settings: normalizeSettings({ ...emptyData.settings, ...(d.settings || {}) }),
         });
         setError('');
       })

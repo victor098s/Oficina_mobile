@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 const API_URL_KEY = '@oficina/api_url';
 const API_TOKEN_KEY = '@oficina/api_token';
 const REQUEST_TIMEOUT_MS = 8000;
+const GEMINI_REQUEST_TIMEOUT_MS = 120000;
 
 const normalizeBaseUrl = (value) => String(value || '').trim().replace(/\/+$/, '');
 const getElectronBridge = () => {
@@ -124,7 +125,10 @@ export async function apiInvoke(action, payload = {}) {
 
   let res;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutMs = action === 'gemini.parseText' || action === 'gemini.parseAudio'
+    ? GEMINI_REQUEST_TIMEOUT_MS
+    : REQUEST_TIMEOUT_MS;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     res = await fetch(`${base}/api/mobile/invoke`, {
       method: 'POST',
@@ -137,7 +141,13 @@ export async function apiInvoke(action, payload = {}) {
     });
   } catch (error) {
     if (error?.name === 'AbortError') {
-      throw new Error(`Tempo limite ao conectar ao servidor (${base}).`);
+      const isGeminiAction =
+        action === 'gemini.parseText' || action === 'gemini.parseAudio';
+      throw new Error(
+        isGeminiAction
+          ? `Tempo limite ao processar com o Gemini (${base}). Tente novamente.`
+          : `Tempo limite ao conectar ao servidor (${base}).`
+      );
     }
     throw new Error(
       `Não foi possível conectar ao servidor (${base}). Verifique o Wi-Fi e se o backend está ativo.`

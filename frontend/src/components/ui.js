@@ -421,8 +421,8 @@ export function Tag({ text, tone = 'blue', style }) {
 
 export function statusTone(status) {
   const s = String(status || '').toLowerCase();
-  if (['concluído', 'concluido', 'confirmado', 'pago', 'entregue', 'emitida', 'ativo'].includes(s)) return 'green';
-  if (['cancelado', 'cancelada', 'atrasado', 'inativo'].includes(s)) return 'red';
+  if (['concluído', 'concluido', 'confirmado', 'pago', 'entregue', 'emitida'].includes(s)) return 'green';
+  if (['cancelado', 'cancelada', 'atrasado'].includes(s)) return 'red';
   if (['arquivada', 'arquivado', 'rascunho'].includes(s)) return 'gray';
   if (['em andamento', 'em execução', 'a pagar', 'pendente', 'agendado', 'a fazer'].includes(s)) return 'amber';
   return 'blue';

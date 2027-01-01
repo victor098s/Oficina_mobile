@@ -128,7 +128,6 @@ export default function ClientDetailScreen({ route, navigation }) {
               {client.whatsapp || 'Sem WhatsApp'}
             </Text>
           </View>
-          <Tag text={client.status || 'Ativo'} tone={statusTone(client.status)} />
         </View>
         <ButtonRow style={styles.profileActions}>
           <PrimaryButton

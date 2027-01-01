@@ -18,10 +18,10 @@ export async function initialize() {
     paymentNotes,
   ] = await Promise.all([
     q(
-      `SELECT c.*, c.data_cadastro::text AS data_cadastro, (SELECT v.modelo||' '||COALESCE(v.ano_modelo::text,v.ano_fabricacao::text,'') FROM veiculos v WHERE v.cliente_id=c.id ORDER BY v.principal DESC,v.id LIMIT 1) veiculo, (SELECT v.placa FROM veiculos v WHERE v.cliente_id=c.id ORDER BY v.principal DESC,v.id LIMIT 1) placa FROM clientes c WHERE c.ativo=TRUE ORDER BY c.nome`,
+      `SELECT c.*, c.data_cadastro::text AS data_cadastro, (SELECT v.modelo||' '||COALESCE(v.ano_modelo::text,v.ano_fabricacao::text,'') FROM veiculos v WHERE v.cliente_id=c.id ORDER BY v.principal DESC,v.id LIMIT 1) veiculo, (SELECT v.placa FROM veiculos v WHERE v.cliente_id=c.id ORDER BY v.principal DESC,v.id LIMIT 1) placa FROM clientes c ORDER BY c.nome`,
     ),
     q(
-      "SELECT v.*,c.nome proprietario FROM veiculos v JOIN clientes c ON c.id=v.cliente_id WHERE c.ativo=TRUE ORDER BY v.id DESC",
+      "SELECT v.*,c.nome proprietario FROM veiculos v JOIN clientes c ON c.id=v.cliente_id ORDER BY v.id DESC",
     ),
     q(
       "SELECT a.*,a.data::text data,c.nome cliente,v.modelo veiculo,v.placa FROM agendamentos a JOIN clientes c ON c.id=a.cliente_id LEFT JOIN veiculos v ON v.id=a.veiculo_id ORDER BY a.data,a.horario",
@@ -38,7 +38,7 @@ export async function initialize() {
       "SELECT (SELECT count(*) FROM ordens_servico WHERE status <> 'Concluído') active_orders, (SELECT count(*) FROM agendamentos WHERE data = CURRENT_DATE AND status NOT IN ('Cancelado','Concluído')) appointments_today",
     ),
     q(
-      "SELECT (SELECT count(*) FROM clientes WHERE ativo) clients,(SELECT count(*) FROM veiculos v JOIN clientes c ON c.id=v.cliente_id WHERE c.ativo) vehicles,(SELECT count(*) FROM agendamentos WHERE data BETWEEN CURRENT_DATE AND CURRENT_DATE+7 AND status NOT IN ('Cancelado','Concluído')) appointments,(SELECT count(*) FROM tarefas WHERE status <> 'Concluído') open_tasks",
+      "SELECT (SELECT count(*) FROM clientes) clients,(SELECT count(*) FROM veiculos) vehicles,(SELECT count(*) FROM agendamentos WHERE data BETWEEN CURRENT_DATE AND CURRENT_DATE+7 AND status NOT IN ('Cancelado','Concluído')) appointments,(SELECT count(*) FROM tarefas WHERE status <> 'Concluído') open_tasks",
     ),
     q(
       "SELECT a.*,a.data::text data,c.nome cliente,v.marca||' '||v.modelo veiculo,v.placa FROM agendamentos a JOIN clientes c ON c.id=a.cliente_id LEFT JOIN veiculos v ON v.id=a.veiculo_id WHERE a.data>=CURRENT_DATE AND a.status NOT IN ('Cancelado','Concluído') ORDER BY a.data,a.horario LIMIT 6",

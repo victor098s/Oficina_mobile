@@ -248,7 +248,27 @@ export default function ServiceNoteFormScreen({ route, navigation }) {
         valor_pecas: toNum(form.valor_pecas),
         valor_mao_obra: toNum(form.valor_mao_obra),
       };
-      await apiInvoke("nota.save", payload);
+      const saved = await apiInvoke("nota.save", payload);
+      if (saved?.id_nota) {
+        await apiInvoke("nota.status", {
+          id_nota: saved.id_nota,
+          status: form.status || "Emitida",
+        });
+        if (!["Cancelada", "Arquivada"].includes(form.status)) {
+          await apiInvoke("nota.paymentStatus", {
+            id_nota: saved.id_nota,
+            status_pagamento: form.status_pagamento || "A pagar",
+          });
+        }
+        const refreshed = await apiInvoke("nota.get", { id_nota: saved.id_nota });
+        if (refreshed) {
+          setForm((prev) => ({
+            ...prev,
+            status: refreshed.status || prev.status,
+            status_pagamento: refreshed.status_pagamento || prev.status_pagamento,
+          }));
+        }
+      }
       flash("Nota salva.");
       navigation.goBack();
     } catch (e) {
@@ -294,6 +314,36 @@ export default function ServiceNoteFormScreen({ route, navigation }) {
     }
   }
 
+  async function changeNoteStatus(status) {
+    if (form.status === status) return;
+    if (!form.id_nota) {
+      set("status", status);
+      return;
+    }
+    if (saving) return;
+    setSaving(true);
+    try {
+      const saved = await apiInvoke("nota.status", {
+        id_nota: form.id_nota,
+        status,
+      });
+      if (saved) {
+        setForm((prev) => ({
+          ...prev,
+          status: saved.status || status,
+        }));
+      } else {
+        set("status", status);
+      }
+      await refresh({ silent: true, suppressFlash: true });
+      flash("Status da nota atualizado.");
+    } catch (e) {
+      flash(e.message || "Não foi possível atualizar o status.", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function restoreNote() {
     if (!form.id_nota) return;
     setSaving(true);
@@ -336,9 +386,57 @@ export default function ServiceNoteFormScreen({ route, navigation }) {
       if (v === null || v === undefined || v === "") continue;
       mapped[k] = String(v);
     }
-    if (s.veiculo_ano != null)
+    if (s.veiculo_ano_fabricacao != null) {
+      mapped.veiculo_ano_fabricacao = String(s.veiculo_ano_fabricacao);
+    } else if (s.veiculo_ano != null) {
       mapped.veiculo_ano_fabricacao = String(s.veiculo_ano);
-    setForm((prev) => ({ ...prev, ...mapped }));
+    }
+    if (s.veiculo_ano_modelo != null) {
+      mapped.veiculo_ano_modelo = String(s.veiculo_ano_modelo);
+    }
+    const matching = result?.matching;
+    const suggestedClientId = matching?.suggestedClientId;
+    const suggestedVehicleId = matching?.suggestedVehicleId;
+    const suggestedClient = matching?.clientCandidates?.find(
+      (client) => String(client.id) === String(suggestedClientId),
+    );
+    const suggestedVehicle =
+      matching?.vehicleCandidates?.find(
+        (vehicle) => String(vehicle.id) === String(suggestedVehicleId),
+      ) ||
+      suggestedClient?.veiculos?.find(
+        (vehicle) => String(vehicle.id) === String(suggestedVehicleId),
+      );
+
+    setForm((prev) => ({
+      ...prev,
+      ...mapped,
+      id_cliente: suggestedClientId || prev.id_cliente,
+      id_veiculo: suggestedVehicleId || prev.id_veiculo,
+      cliente_nome: suggestedClient?.nome || prev.cliente_nome || s.cliente_nome || "",
+      veiculo_marca: s.veiculo_marca || suggestedVehicle?.marca || prev.veiculo_marca,
+      veiculo_modelo: s.veiculo_modelo || suggestedVehicle?.modelo || prev.veiculo_modelo,
+      veiculo_placa: s.veiculo_placa || suggestedVehicle?.placa || prev.veiculo_placa,
+      veiculo_cor: s.veiculo_cor || suggestedVehicle?.cor || prev.veiculo_cor,
+      veiculo_ano_fabricacao:
+        s.veiculo_ano_fabricacao
+          ? String(s.veiculo_ano_fabricacao)
+          : suggestedVehicle?.ano_fabricacao
+            ? String(suggestedVehicle.ano_fabricacao)
+            : prev.veiculo_ano_fabricacao,
+      veiculo_ano_modelo:
+        s.veiculo_ano_modelo
+          ? String(s.veiculo_ano_modelo)
+          : suggestedVehicle?.ano_modelo
+            ? String(suggestedVehicle.ano_modelo)
+            : prev.veiculo_ano_modelo,
+      veiculo_quilometragem:
+        s.veiculo_quilometragem != null
+          ? String(s.veiculo_quilometragem)
+          : suggestedVehicle?.quilometragem != null
+            ? String(suggestedVehicle.quilometragem)
+            : prev.veiculo_quilometragem,
+    }));
     flash("Dados preenchidos. Revise antes de salvar.");
   }
 
@@ -353,6 +451,7 @@ export default function ServiceNoteFormScreen({ route, navigation }) {
     try {
       const result = await apiInvoke("gemini.parseText", { texto: aiText });
       setAiResult(result);
+      applyAiResult(result);
     } catch (e) {
       setAiError(e.message || "Falha ao processar texto.");
     } finally {
@@ -462,6 +561,7 @@ async function stopRecording() {
         mimeType,
       });
       setAiResult(result);
+      applyAiResult(result);
       const transcript = result?.extracted?.transcricao || result?.transcript;
       if (transcript) setAiText(transcript);
     } catch (e) {
@@ -714,6 +814,30 @@ async function stopRecording() {
                     theme={theme}
                     label="Placa"
                     value={suggestions.veiculo_placa}
+                  />
+                  <SuggestionRow
+                    theme={theme}
+                    label="Cor"
+                    value={suggestions.veiculo_cor}
+                  />
+                  <SuggestionRow
+                    theme={theme}
+                    label="Ano fabricação"
+                    value={suggestions.veiculo_ano_fabricacao ?? suggestions.veiculo_ano}
+                  />
+                  <SuggestionRow
+                    theme={theme}
+                    label="Ano modelo"
+                    value={suggestions.veiculo_ano_modelo}
+                  />
+                  <SuggestionRow
+                    theme={theme}
+                    label="Quilometragem"
+                    value={
+                      suggestions.veiculo_quilometragem != null
+                        ? `${suggestions.veiculo_quilometragem} km`
+                        : null
+                    }
                   />
                   <SuggestionRow
                     theme={theme}
@@ -1178,7 +1302,7 @@ async function stopRecording() {
               key={s}
               label={s}
               selected={form.status === s}
-              onPress={() => set("status", s)}
+              onPress={() => changeNoteStatus(s)}
             />
           ))}
         </View>
